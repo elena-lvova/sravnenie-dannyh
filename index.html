@@ -1,0 +1,30 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Сравнение данных</title>
+<link rel="icon" href="icon.svg">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#f5f6f7;color:#1d2529;font:16px/1.5 system-ui,sans-serif}
+form{box-sizing:border-box;width:min(380px,calc(100vw - 32px));background:#fff;border:1px solid #d9dee1;border-radius:10px;padding:28px}
+h1{font-size:22px;line-height:1.25;margin:0 0 20px}label{display:block;margin-bottom:6px}
+input,button{box-sizing:border-box;width:100%;font:inherit;padding:10px 12px;border-radius:6px}
+input{border:1px solid #87939a}button{margin-top:14px;border:0;background:#0b5f6b;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}input:focus-visible,button:focus-visible{outline:3px solid #7cc0ca;outline-offset:2px}
+p{min-height:24px;margin:12px 0 0;color:#a3261b}</style></head><body>
+<form><h1>Сравнение старых и новых данных</h1>
+<input type="text" name="username" value="data-compare" autocomplete="username" hidden>
+<label for="p">Ключ из ссылки</label><input id="p" type="password" autocomplete="current-password" required autofocus>
+<button>Открыть</button><p role="alert"></p></form>
+<script>
+(()=>{const S={"file": "data.bin?v=5c3a707d", "salt": "A0nqRIp42QWWdKyqEYBXZw==", "iv": "XDpwfYw7YiL4Ce+O", "iter": 600000},b=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+document.querySelector('form').onsubmit=async e=>{e.preventDefault();
+const btn=document.querySelector('button'),msg=document.querySelector('p');
+btn.disabled=true;btn.textContent='Открываю…';msg.textContent='';
+const fail=t=>{msg.textContent=t;btn.disabled=false;btn.textContent='Открыть'};
+let data;try{const r=await fetch(S.file);if(!r.ok)throw 0;data=await r.arrayBuffer()}catch{return fail('Не удалось загрузить данные. Проверьте интернет.')}
+let z;try{const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.querySelector('#p').value.trim()),'PBKDF2',false,['deriveKey']);
+const key=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(S.salt),iterations:S.iter},k,{name:'AES-GCM',length:256},false,['decrypt']);
+z=await crypto.subtle.decrypt({name:'AES-GCM',iv:b(S.iv)},key,data)}catch{return fail('Ключ не подошёл. Откройте ссылку целиком, вместе с частью после знака #.')}
+try{const h=await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+document.open();document.write(h);document.close()}catch{fail('Обновите браузер и попробуйте ещё раз.')}};
+if(location.hash.length>1){document.querySelector('#p').value=decodeURIComponent(location.hash.slice(1));document.querySelector('form').requestSubmit()}})()
+</script></body></html>
